@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dépôt ENR Distrib</title>
+<meta name="robots" content="noindex"><meta name="x-old" content="Application de gestion de dépôt pour pompes à chaleur, ballons électriques et kits. L'admin crée un code à 4 chiffres pour faire rentrer ou sortir du matériel et l'envoie à l'équipe ; au dépôt, on tape le code et le stock se met à jour. Tableau de bord clair : matériel disponible, matériel réservé, codes en attente, historique.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1116);--ink:light-dark(#111318,#eef1f6);--mute:light-dark(#5b6270,#9aa3b2);--line:light-dark(#e3e6ec,#262b35);--card:light-dark(#f6f7f9,#161a22);--blue:#0a5cff;--red:#e6261f;--amber:#ffb400;--green:#00a05a;--orange:#c98a00}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.15;margin:0}
+button,input,select{font:inherit;font-size:16px}
+button{cursor:pointer;border:0;border-radius:10px;min-height:44px;padding:0 18px;font-weight:600;background:var(--blue);color:#fff}
+button.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
+button:disabled{opacity:.5}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+input,select{width:100%;min-height:44px;border:2px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--bg);color:var(--ink)}
+label{display:block;font-size:14px;font-weight:600;color:var(--mute);margin-bottom:4px}
+.wrap{max-width:1100px;margin:0 auto;padding:0 18px}
+.pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:13px;font-weight:700;color:#fff;white-space:nowrap}
+.hidden{display:none!important}
+.err{color:var(--red);font-weight:600;font-size:14px}
+.empty{color:var(--mute);padding:10px 0}
+.sec{margin-top:40px}
+.sec>h2{font-size:24px;font-weight:800;margin-bottom:4px}
+.sec>p.lead{color:var(--mute);margin:0 0 14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>#login{min-height:100vh;display:grid;place-items:center;background:var(--blue);padding:18px}#login form{background:var(--bg);border-radius:20px;padding:26px;width:min(420px,100%);display:grid;gap:12px}#login h1{font-size:30px;font-weight:800}</style>
+<div id="login"><form id="fLogin"><h1>Dépôt ENR Distrib</h1><p style="margin:0;color:var(--mute)">Connecte-toi avec le compte qu'on t'a donné.</p>
+<div><label for="lMail">E-mail</label><input id="lMail" type="email" autocomplete="username" required></div>
+<div><label for="lPass">Mot de passe</label><input id="lPass" type="password" autocomplete="current-password" required></div>
+<div id="lErr" class="err"></div><button type="submit" style="min-height:52px;font-size:18px">Se connecter</button></form></div>
+<div id="app" class="hidden">
+
+<style>
+header{background:var(--blue);color:#fff;padding:20px 0 0}
+header .top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+header h1{font-size:clamp(28px,5vw,42px);font-weight:800}
+#role{background:rgba(255,255,255,.18);border-radius:99px;padding:4px 12px;font-size:14px;font-weight:600}
+.how{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:20px;position:relative}
+.how::before{content:"";position:absolute;left:16.6%;right:16.6%;top:19px;height:8px;background:#fff;border-radius:4px}
+.how div{text-align:center;position:relative;padding:0 6px 18px;font-size:14px;line-height:1.3}
+.how i{display:flex;align-items:center;justify-content:center;width:46px;height:46px;margin:0 auto 8px;border-radius:50%;background:#fff;color:var(--blue);font-style:normal;font-weight:800;font-size:20px;border:6px solid var(--amber)}
+.how b{display:block;font-size:16px}
+nav{background:#0848c8}
+nav .wrap{display:flex}
+nav button{background:transparent;border-radius:0;color:#fff;opacity:.75;border-bottom:4px solid transparent;flex:1}
+nav button.on{opacity:1;border-color:var(--amber)}
+#banner{background:var(--amber);color:#111;padding:10px 18px;font-weight:600;text-align:center}
+</style>
+<header>
+  <div class="wrap">
+    <div class="top"><h1>Dépôt ENR Distrib</h1><span><span id="role">…</span> <button id="logout" style="background:rgba(255,255,255,.18);min-height:34px;padding:0 12px;font-size:14px">Déconnexion</button></span></div>
+    <div class="how" id="how">
+      <div><i>1</i><b>Tu crées un code</b>pour faire rentrer ou sortir du matériel</div>
+      <div><i>2</i><b>Tu l'envoies à l'équipe</b>par message</div>
+      <div><i>3</i><b>Le dépôt tape le code</b>et le stock se met à jour tout seul</div>
+    </div>
+  </div>
+  <nav id="nav" class="hidden"><div class="wrap">
+    <button data-v="admin" class="on" id="navAdmin">Mon tableau de bord</button>
+    <button data-v="code">Saisir un code</button>
+    <button data-v="dstock">Au dépôt</button>
+  </div></nav>
+</header>
+<div id="banner" class="hidden"></div>
+
+<style>
+main{padding:10px 0 70px}
+.big2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-top:28px}
+@media(max-width:640px){.big2{grid-template-columns:minmax(0,1fr)}}
+.big2 button{min-height:120px;border-radius:18px;text-align:left;padding:18px 20px;font-size:22px;font-weight:800;line-height:1.15}
+.big2 button small{display:block;font-size:15px;font-weight:400;opacity:.9;margin-top:6px}
+#goIn{background:var(--blue)}#goOut{background:var(--red)}
+.big2 button.on{outline:4px solid var(--amber);outline-offset:3px}
+.panel{margin-top:18px;border-radius:18px;padding:22px;border:3px solid var(--blue)}
+.panel.out{border-color:var(--red)}
+.panel h3{font-size:22px;margin-bottom:14px}
+.f{display:grid;gap:12px}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+@media(max-width:520px){.row2{grid-template-columns:minmax(0,1fr)}}
+.opt{display:flex;gap:12px;align-items:center;padding:10px 12px;border:2px solid var(--line);border-radius:12px;cursor:pointer;margin:0;color:var(--ink);font-weight:400}
+.opt input{width:22px;min-height:22px;flex:none}
+.opt.no{opacity:.55;cursor:not-allowed;background:var(--card)}
+.opt .t{flex:1}.opt .t b{display:block}.opt .t span{font-size:14px;color:var(--mute)}
+.list{display:grid;gap:8px}
+.done{margin-top:16px;text-align:center;padding:22px;border-radius:16px;background:var(--green);color:#fff}
+.done .c{font-size:78px;font-weight:800;letter-spacing:.2em;line-height:1.05}
+.done .m{background:rgba(255,255,255,.15);border-radius:10px;padding:12px;margin:12px 0;text-align:left;white-space:pre-wrap;font-size:15px}
+.done button{background:#fff;color:var(--green)}
+</style>
+<main class="wrap">
+<section id="v-admin" class="hidden">
+  <div class="big2">
+    <button id="goIn">Faire RENTRER du matériel<small>Une équipe ramène une PAC, un ballon ou un kit au dépôt</small></button>
+    <button id="goOut">Faire SORTIR du matériel<small>Une équipe vient chercher du matériel au dépôt pour un chantier</small></button>
+  </div>
+
+  <div id="pIn" class="panel hidden">
+    <h3>Ce que l'équipe va ramener au dépôt</h3>
+    <form id="fIn" class="f">
+      <div class="row2">
+        <div><label for="eCat">Type</label><select id="eCat"><option value="pac">PAC</option><option value="bal">Ballon électrique</option><option value="kit">Kit accessoire</option></select></div>
+        <div><label for="eQty">Combien</label><input id="eQty" type="number" min="1" max="50" step="1" value="1"></div>
+      </div>
+      <div><label for="eMod">Modèle — tape quelques lettres, le catalogue te propose</label><input id="eMod" list="modList" autocomplete="off" placeholder="ex. thomson 12 mono, alezio 16…"><datalist id="modList"></datalist></div>
+      <div class="row2">
+        <div><label for="eCli">Client à qui elle appartient</label><input id="eCli" placeholder="ex. M. Dupont (vide si libre)"></div>
+        <div><label for="eEq">Équipe qui la ramène</label><input id="eEq" placeholder="ex. Équipe Karim"></div>
+      </div>
+      <div id="eErr" class="err"></div>
+      <button type="submit" style="min-height:54px;font-size:18px">Créer le code d'entrée</button>
+    </form>
+    <div id="dIn"></div>
+  </div>
+
+  <div id="pOut" class="panel out hidden">
+    <h3>Ce que l'équipe va sortir du dépôt</h3>
+    <form id="fOut" class="f">
+      <div><label>1. Coche le matériel (seul ce qui est <b style="color:var(--green)">disponible</b> peut être envoyé)</label><div class="list" id="pick"></div></div>
+      <div class="row2">
+        <div><label for="sCli">2. Chez quel client on pose</label><input id="sCli" placeholder="ex. M. Leroy"></div>
+        <div><label for="sEq">3. Équipe qui vient chercher</label><input id="sEq" placeholder="ex. Équipe Karim"></div>
+      </div>
+      <div id="sErr" class="err"></div>
+      <button type="submit" style="min-height:54px;font-size:18px;background:var(--red)">Créer le code de sortie</button>
+    </form>
+    <div id="dOut"></div>
+  </div>
+
+  <style>
+  .grp{margin-bottom:18px}
+  .grp h3{font-size:18px;display:flex;gap:10px;align-items:baseline;margin-bottom:8px}
+  .grp h3 span{font-size:14px;color:var(--mute);font-weight:400}
+  .it{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line)}
+  .it b{display:block}.it span.s{font-size:14px;color:var(--mute)}
+  .it .r{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+  .it .r button{min-height:34px;padding:0 10px;font-size:13px}
+  .cd{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:start;padding:14px 12px;border-bottom:1px solid var(--line)}
+  .cd .c{font-weight:800;font-size:30px;letter-spacing:.12em;line-height:1}
+  .cd .c.in{color:var(--blue)}.cd .c.out{color:var(--red)}
+  .cd .tx{font-size:16px}.cd .tx small{display:block;color:var(--mute);font-size:13px}
+  .cd .r{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+  .cd .r button{min-height:36px;padding:0 12px;font-size:14px}
+  </style>
+  <div class="sec">
+    <h2>Au dépôt maintenant</h2>
+    <p class="lead"><span class="pill" style="background:var(--green)">Disponible</span> tu peux l'envoyer &nbsp; <span class="pill" style="background:var(--orange)">Réservé</span> déjà sur un code de sortie, pas encore parti</p>
+    <div id="stockBox"><p class="empty">Chargement…</p></div>
+  </div>
+  <div class="sec">
+    <h2>Codes envoyés, pas encore utilisés</h2>
+    <p class="lead">L'équipe ne s'est pas encore présentée au dépôt avec ces codes.</p>
+    <div id="waitBox"><p class="empty">Chargement…</p></div>
+  </div>
+  <div class="sec">
+    <h2>Catalogue des modèles</h2>
+    <p class="lead">Les modèles proposés quand tu fais rentrer du matériel. Ce n'est pas du stock.</p>
+    <details id="catBox"><summary style="cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center" id="catSum">Voir le catalogue</summary>
+      <form id="fCat" class="row2" style="grid-template-columns:minmax(0,1fr) minmax(0,2fr) auto;margin:12px 0">
+        <input id="cMar" list="marList" placeholder="Marque" aria-label="Marque"><datalist id="marList"></datalist>
+        <input id="cNom" placeholder="Nom du modèle" aria-label="Nom du modèle">
+        <button type="submit">Ajouter</button>
+      </form>
+      <div id="catList"></div>
+    </details>
+  </div>
+  <div class="sec">
+    <h2>Historique</h2>
+    <p class="lead">Codes déjà utilisés au dépôt, du plus récent au plus ancien.</p>
+    <div id="histBox"><p class="empty">Chargement…</p></div>
+  </div>
+</section>
+
+<style>
+#codeIn{font-size:60px;font-weight:800;text-align:center;letter-spacing:.3em;min-height:100px}
+.res{margin-top:20px;border-radius:16px;padding:22px;border:4px solid var(--line)}
+.res.in{border-color:var(--blue)}.res.out{border-color:var(--red)}.res.ok{border-color:var(--green)}.res.bad{border-color:var(--red);background:light-dark(#fff1f0,#2a1212)}
+.res .big{font-size:28px;font-weight:800;margin-bottom:8px}
+.res.bad .big{color:var(--red)}.res.ok .big{color:var(--green)}
+.res .what{font-size:20px;margin:8px 0 14px}
+.go{width:100%;min-height:62px;font-size:19px;background:var(--green);margin-top:12px}
+#chk{margin:14px 0}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.two button{min-height:58px;font-size:17px;background:transparent;color:var(--ink);border:3px solid var(--line)}
+.two button.on.ok{border-color:var(--green);background:light-dark(#e8f7ef,#0f2a1d)}
+.two button.on.ko{border-color:var(--orange);background:light-dark(#fff6e0,#2d240c)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.chips button{min-height:44px;background:transparent;color:var(--ink);border:2px solid var(--line);border-radius:99px;font-weight:600}
+.chips button.on{background:var(--orange);border-color:var(--orange);color:#fff}
+.warn{color:var(--orange);font-weight:700}
+</style>
+<section id="v-code" style="max-width:560px;margin-top:26px">
+  <h2 style="font-size:28px;font-weight:800;margin-bottom:6px">Tape le code de l'équipe</h2>
+  <p class="lead" style="color:var(--mute);margin:0 0 14px">4 chiffres. L'écran te dit quoi faire.</p>
+  <form id="fCode" class="f">
+    <input id="codeIn" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="0000" aria-label="Code à 4 chiffres">
+    <button type="submit" style="min-height:54px;font-size:18px">Chercher</button>
+  </form>
+  <div id="codeRes"></div>
+</section>
+<section id="v-dstock" class="hidden" style="margin-top:26px">
+  <h2 style="font-size:28px;font-weight:800;margin-bottom:6px">Ce qu'il y a au dépôt</h2>
+  <p class="lead" style="color:var(--mute);margin:0 0 14px"><span class="pill" style="background:var(--green)">Disponible</span> rangé, libre &nbsp; <span class="pill" style="background:var(--orange)">Réservé</span> une équipe va venir le chercher</p>
+  <input id="dQ" placeholder="Rechercher un modèle, un client…" style="margin-bottom:12px">
+  <div id="dStockBox"><p class="empty">Chargement…</p></div>
+</section>
+</main>
+</div>
+<div id="toast" style="position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:600;display:none;z-index:9"></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="config.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const MANQUES=['Ballon','Kit hydraulique','Supports / silent-blocs','Liaisons frigorifiques','Câble / kit électrique','Télécommande / thermostat','Notice / documents','Pièce cassée','Carton abîmé'];
+const manqueTxt=x=>[...(x.manque||[]),x.manqueNote].filter(Boolean).join(', ');
+const CAT={pac:'PAC',bal:'Ballons électriques',kit:'Kits accessoires'};
+const pad=n=>String(n).padStart(2,'0');
+const frT=t=>{if(!t)return'';const d=new Date(t);return pad(d.getDate())+'/'+pad(d.getMonth()+1)+' à '+pad(d.getHours())+'h'+pad(d.getMinutes())};
+const pill=(t,c)=>`<span class="pill" style="background:${c}">${esc(t)}</span>`;
+const holder='tab-'+Math.random().toString(36).slice(2);
+const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+let db=null,admin=false;
+const S={m:[],c:[],cat:[]};let catVer=null;
+function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',3000)}
+function banner(t){$('#banner').textContent=t||'';$('#banner').classList.toggle('hidden',!t)}
+const mName=m=>m.modele+(m.client?' de '+m.client:'');
+/* phrase claire d'un code */
+function sentence(c){
+  const eq=c.equipe?esc(c.equipe):'L\'équipe';
+  if(c.sens==='entree')return `${eq} <b>ramène</b> au dépôt : ${esc(c.qty||1)} × ${esc(c.modele)}${c.client?' (client '+esc(c.client)+')':''}`;
+  return `${eq} <b>vient chercher</b> : ${(c.items||[]).map(i=>esc(mName(i))).join(', ')} → pose chez <b>${esc(c.client)}</b>`;
+}
+function message(c){
+  if(c.sens==='entree')return `Code dépôt : ${c.code}\nÀ donner au dépôt quand tu ramènes : ${c.qty||1} × ${c.modele}${c.client?' (client '+c.client+')':''}.`;
+  return `Code dépôt : ${c.code}\nÀ donner au dépôt pour récupérer : ${(c.items||[]).map(mName).join(', ')}.\nPose chez ${c.client}.`;
+}
+async function copy(t){try{await navigator.clipboard.writeText(t);toast('Message copié, colle-le dans WhatsApp')}catch(e){toast('Copie impossible : sélectionne le texte à la main')}}
+
+/* ---------- tableau de bord ---------- */
+function renderAll(){renderDStock();if(admin){renderPick();renderStock();renderWait();renderHist();renderCat()}}
+function renderDStock(){
+  const q=$('#dQ').value.trim().toLowerCase();
+  const here=S.m.filter(m=>(m.status==='stock'||m.status==='reserve')&&(!q||mName(m).toLowerCase().includes(q)));
+  if(!here.length){$('#dStockBox').innerHTML='<p class="empty">'+(q?'Rien ne correspond.':'Le dépôt est vide.')+'</p>';return}
+  $('#dStockBox').innerHTML=['pac','bal','kit'].map(k=>{const l=here.filter(m=>m.cat===k).sort((a,b)=>a.modele.localeCompare(b.modele));if(!l.length)return'';
+    return `<div class="grp"><h3>${CAT[k]} <span>${l.length}</span></h3>${l.map(m=>`<div class="it"><div><b>${esc(m.modele)}</b><span class="s">${m.client?'Client : '+esc(m.client):'Sans client'} · arrivé le ${esc(frT(m.createdAt))}${m.status==='reserve'&&m.codeSortie?' · réservé (code '+esc(m.codeSortie)+')':''}</span>${m.incomplet?`<span class="warn">⚠ Incomplet : manque ${esc(manqueTxt(m))}</span>`:''}</div>
+      <div class="r">${m.status==='stock'?pill('Disponible','var(--green)'):pill('Réservé','var(--orange)')}</div></div>`).join('')}</div>`}).join('');
+}
+$('#dQ').addEventListener('input',renderDStock);
+function renderCat(){
+  const items=S.cat,by={};items.forEach((it,i)=>(by[it.marque]=by[it.marque]||[]).push([it,i]));
+  $('#catSum').textContent='Voir le catalogue ('+items.length+' modèles)';
+  $('#modList').innerHTML=items.map(it=>`<option value="${esc(it.nom)}">${esc(it.marque)}</option>`).join('');
+  $('#marList').innerHTML=Object.keys(by).map(m=>`<option value="${esc(m)}">`).join('');
+  $('#catList').innerHTML=Object.entries(by).map(([m,l])=>`<div class="grp"><h3>${esc(m)} <span>${l.length}</span></h3>${l.map(([it,i])=>`<div class="it"><div>${esc(it.nom)}</div><div class="r"><button class="ghost" data-catdel="${i}">Retirer</button></div></div>`).join('')}</div>`).join('')||'<p class="empty">Catalogue vide.</p>';
+}
+async function saveCat(items){if(!catVer)throw new Error('pas chargé');await db.doc('catalogue/modeles').set({items})}
+$('#fCat').addEventListener('submit',async e=>{e.preventDefault();const m=$('#cMar').value.trim()||'Autres',n=$('#cNom').value.trim().toUpperCase();if(!n||!db)return;
+  if(S.cat.some(x=>x.nom===n)){toast('Déjà dans le catalogue');return}
+  try{await saveCat([...S.cat,{marque:m,nom:n}]);$('#cNom').value='';toast('Modèle ajouté')}catch(x){toast('Échec')}});
+$('#catList').addEventListener('click',async e=>{const b=e.target.closest('[data-catdel]');if(!b)return;
+  if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Oui, retirer';b.style.color='var(--red)';return}
+  const i=+b.dataset.catdel,items=S.cat.filter((_,j)=>j!==i);try{await saveCat(items);toast('Retiré')}catch(x){toast('Échec')}});
+function renderStock(){
+  const here=S.m.filter(m=>m.status==='stock'||m.status==='reserve');
+  if(!here.length){$('#stockBox').innerHTML='<p class="empty">Le dépôt est vide. Crée un code « Faire rentrer » pour ajouter du matériel.</p>';return}
+  const code=id=>S.c.find(c=>c.id===id);
+  $('#stockBox').innerHTML=['pac','bal','kit'].map(k=>{const l=here.filter(m=>m.cat===k).sort((a,b)=>a.modele.localeCompare(b.modele));if(!l.length)return'';
+    const free=l.filter(m=>m.status==='stock').length,inc=l.filter(m=>m.incomplet).length;
+    return `<div class="grp"><h3>${CAT[k]} <span>${l.length} au dépôt · ${free} disponible${free>1?'s':''}${inc?' · <b class="warn">'+inc+' incomplet'+(inc>1?'s':'')+'</b>':''}</span></h3>${l.map(m=>{const c=m.status==='reserve'?code(m.codeId):null;
+      return `<div class="it"><div><b>${esc(m.modele)}</b><span class="s">${m.client?'Client : '+esc(m.client):'Sans client'} · arrivé le ${esc(frT(m.createdAt))}${c?' · code '+esc(c.code)+' pour '+esc(c.client):''}</span>${m.incomplet?`<span class="warn">⚠ Incomplet : manque ${esc(manqueTxt(m))}</span> <button class="ghost" data-fix="${esc(m.id)}" style="min-height:32px;padding:0 10px;font-size:13px">C'est complété</button>`:''}</div>
+      <div class="r">${m.status==='stock'?pill('Disponible','var(--green)')+`<button class="ghost" data-del="${esc(m.id)}">Supprimer</button>`:pill('Réservé','var(--orange)')}</div></div>`}).join('')}</div>`}).join('');
+}
+function renderWait(){
+  const l=S.c.filter(c=>c.status==='attente').sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+  $('#waitBox').innerHTML=l.length?l.map(c=>`<div class="cd"><div class="c ${c.sens==='entree'?'in':'out'}">${esc(c.code)}</div>
+    <div><div class="tx">${pill(c.sens==='entree'?'Entrée':'Sortie',c.sens==='entree'?'var(--blue)':'var(--red)')} ${sentence(c)}<small>créé le ${esc(frT(c.createdAt))}</small></div>
+    <div class="r"><button class="ghost" data-copy="${esc(c.id)}">Copier le message pour l'équipe</button><button class="ghost" data-cancel="${esc(c.id)}" style="color:var(--red)">Annuler ce code</button></div></div></div>`).join(''):'<p class="empty">Aucun code en attente.</p>';
+}
+function renderHist(){
+  const l=S.c.filter(c=>c.status!=='attente').sort((a,b)=>(b.doneAt||b.annuleAt||0)-(a.doneAt||a.annuleAt||0)).slice(0,40);
+  $('#histBox').innerHTML=l.length?l.map(c=>`<div class="cd"><div class="c ${c.sens==='entree'?'in':'out'}" style="opacity:.6">${esc(c.code)}</div>
+    <div class="tx">${c.status==='annule'?pill('Annulé','#7a808c'):pill(c.sens==='entree'?'Rentré':'Sorti','var(--green)')} ${sentence(c)}${c.incomplet?`<br><span class="warn">⚠ Reçu ${esc(c.recu)} sur ${esc(c.qty||1)}${manqueTxt(c)?' · manque : '+esc(manqueTxt(c)):''}</span>`:''}<small>${c.status==='annule'?'annulé le '+esc(frT(c.annuleAt)):'fait le '+esc(frT(c.doneAt))+(c.donePar?' par '+esc(c.donePar):'')}</small></div></div>`).join(''):'<p class="empty">Rien pour l\'instant.</p>';
+}
+function renderPick(){
+  const checked=new Set($$('#pick input:checked').map(i=>i.value));
+  const l=S.m.filter(m=>m.status==='stock'||m.status==='reserve').sort((a,b)=>(a.status+a.cat+a.modele).localeCompare(b.status+b.cat+b.modele));
+  $('#pick').innerHTML=l.length?l.map(m=>{const ok=m.status==='stock';const c=!ok&&S.c.find(x=>x.id===m.codeId);
+    return `<label class="opt${ok?'':' no'}"><input type="checkbox" value="${esc(m.id)}"${ok?'':' disabled'}${checked.has(m.id)&&ok?' checked':''}><span class="t"><b>${esc(m.modele)}</b><span>${esc(CAT[m.cat]||'')} · ${m.client?'client '+esc(m.client):'sans client'}</span></span>${ok?pill('Disponible','var(--green)'):pill('Déjà réservé'+(c?' (code '+c.code+')':''),'var(--orange)')}</label>`}).join('')
+    :'<p class="empty">Rien au dépôt : tu ne peux rien faire sortir pour l\'instant.</p>';
+}
+function openPanel(w){
+  $('#pIn').classList.toggle('hidden',w!=='in');$('#pOut').classList.toggle('hidden',w!=='out');
+  $('#goIn').classList.toggle('on',w==='in');$('#goOut').classList.toggle('on',w==='out');
+  $('#dIn').innerHTML='';$('#dOut').innerHTML='';$('#fIn').classList.remove('hidden');$('#fOut').classList.remove('hidden');
+  (w==='in'?$('#pIn'):$('#pOut')).scrollIntoView({behavior:'smooth',block:'start'});
+}
+$('#goIn').onclick=()=>openPanel('in');$('#goOut').onclick=()=>openPanel('out');
+function genCode(){const used=new Set(S.c.filter(c=>c.status==='attente').map(c=>c.code));for(let i=0;i<300;i++){const c=String(crypto.getRandomValues(new Uint16Array(1))[0]%10000).padStart(4,'0');if(!used.has(c))return c}return null}
+function showDone(box,form,c){
+  form.classList.add('hidden');
+  box.innerHTML=`<div class="done">Code à envoyer à l'équipe<div class="c">${esc(c.code)}</div><div class="m" id="msg">${esc(message(c))}</div>
+    <button id="cp">Copier le message</button> <button id="again" style="background:transparent;color:#fff;border:2px solid #fff">Créer un autre code</button></div>`;
+  $('#cp').onclick=()=>copy(message(c));$('#again').onclick=()=>{box.innerHTML='';form.classList.remove('hidden')};
+}
+$('#fIn').addEventListener('submit',async e=>{
+  e.preventDefault();const err=$('#eErr');err.textContent='';if(!db){err.textContent='Pas de connexion aux données.';return}
+  const modele=$('#eMod').value.trim(),qty=Math.min(50,Math.max(1,parseInt($('#eQty').value,10)||1));
+  if(!modele){err.textContent='Écris le modèle (ex. PAC 8 kW).';return}
+  const code=genCode();if(!code){err.textContent='Plus de code libre.';return}
+  const c={code,sens:'entree',cat:$('#eCat').value,modele,client:$('#eCli').value.trim(),qty,equipe:$('#eEq').value.trim(),status:'attente',createdAt:Date.now()};
+  const btn=e.submitter;if(btn)btn.disabled=true;
+  try{await db.collection('codes').doc().set(c);['eMod','eCli','eEq'].forEach(i=>$('#'+i).value='');$('#eQty').value=1;showDone($('#dIn'),e.target,c)}
+  catch(x){err.textContent='Échec ('+(x.code||'erreur')+').'}finally{if(btn)btn.disabled=false}
+});
+$('#fOut').addEventListener('submit',async e=>{
+  e.preventDefault();const err=$('#sErr');err.textContent='';if(!db){err.textContent='Pas de connexion aux données.';return}
+  const ids=$$('#pick input:checked').map(i=>i.value),ms=ids.map(id=>S.m.find(m=>m.id===id)).filter(m=>m&&m.status==='stock'),client=$('#sCli').value.trim();
+  if(!ms.length){err.textContent='Coche au moins un matériel disponible.';return}
+  if(ms.length!==ids.length){err.textContent='Un matériel coché vient d\'être réservé ailleurs. Recoche.';return}
+  if(!client){err.textContent='Écris le client chez qui on pose.';return}
+  const code=genCode();if(!code){err.textContent='Plus de code libre.';return}
+  const c={code,sens:'sortie',client,equipe:$('#sEq').value.trim(),items:ms.map(m=>({id:m.id,cat:m.cat,modele:m.modele,client:m.client||''})),status:'attente',createdAt:Date.now()};
+  const btn=e.submitter;if(btn)btn.disabled=true;
+  try{const ref=db.collection('codes').doc();await ref.set(c);for(const m of ms)await db.doc('machines/'+m.id).update({status:'reserve',codeId:ref.id,codeSortie:code});
+    ['sCli','sEq'].forEach(i=>$('#'+i).value='');showDone($('#dOut'),e.target,c)}
+  catch(x){err.textContent='Échec ('+(x.code||'erreur')+').'}finally{if(btn)btn.disabled=false}
+});
+document.addEventListener('click',async e=>{
+  const cp=e.target.closest('[data-copy]');if(cp){const c=S.c.find(x=>x.id===cp.dataset.copy);if(c)copy(message(c));return}
+  const ca=e.target.closest('[data-cancel]');
+  if(ca){if(!ca.dataset.sure){ca.dataset.sure=1;ca.textContent='Oui, annuler';return}
+    const c=S.c.find(x=>x.id===ca.dataset.cancel);if(!c)return;ca.disabled=true;
+    try{await db.doc('codes/'+c.id).update({status:'annule',annuleAt:Date.now()});
+      if(c.sens==='sortie')for(const i of c.items||[]){const m=S.m.find(x=>x.id===i.id);if(m&&m.status==='reserve'&&m.codeId===c.id)await db.doc('machines/'+m.id).update({status:'stock',codeId:'',codeSortie:''})}
+      toast('Code '+c.code+' annulé')}catch(x){toast('Échec');ca.disabled=false}return}
+  const fx=e.target.closest('[data-fix]');
+  if(fx){try{await db.doc('machines/'+fx.dataset.fix).update({incomplet:false,completeAt:Date.now()});toast('Marqué complet')}catch(x){toast('Échec')}return}
+  const de=e.target.closest('[data-del]');
+  if(de){if(!de.dataset.sure){de.dataset.sure=1;de.textContent='Oui, supprimer';de.style.color='var(--red)';return}
+    try{await db.doc('machines/'+de.dataset.del).delete();toast('Supprimé du stock')}catch(x){toast('Échec')}}
+});
+
+/* ---------- écran du dépôt ---------- */
+$('#codeIn').addEventListener('input',e=>{e.target.value=e.target.value.replace(/\D/g,'').slice(0,4)});
+$('#fCode').addEventListener('submit',e=>{e.preventDefault();lookup($('#codeIn').value)});
+async function lookup(code){
+  const box=$('#codeRes');
+  if(!/^\d{4}$/.test(code)){box.innerHTML='<div class="res bad"><div class="big">Il faut 4 chiffres</div></div>';return}
+  if(!db){box.innerHTML='<div class="res bad"><div class="big">Pas de connexion</div><p>Recharge la page.</p></div>';return}
+  box.innerHTML='<div class="res"><div class="big">Recherche…</div></div>';
+  let list=[];try{const s=await db.collection('codes').where('code','==',code).get();list=s.docs.map(d=>({id:d.id,...d.data()}))}catch(x){box.innerHTML='<div class="res bad"><div class="big">Erreur de connexion</div><p>Réessaie.</p></div>';return}
+  const c=list.find(x=>x.status==='attente');
+  if(!c){const old=list.sort((a,b)=>(b.doneAt||b.createdAt||0)-(a.doneAt||a.createdAt||0))[0];
+    box.innerHTML=old&&old.status==='fait'?`<div class="res bad"><div class="big">STOP — code déjà utilisé</div><p>Utilisé le ${esc(frT(old.doneAt))}${old.donePar?' par '+esc(old.donePar):''}. Ne fais rien et appelle le bureau.</p></div>`
+      :old&&old.status==='annule'?'<div class="res bad"><div class="big">STOP — code annulé</div><p>Ne fais rien et appelle le bureau.</p></div>'
+      :`<div class="res bad"><div class="big">STOP — code inconnu</div><p>Le code ${esc(code)} n'existe pas. Vérifie avec l'équipe ou appelle le bureau.</p></div>`;return}
+  const inn=c.sens==='entree';
+  box.innerHTML=`<div class="res ${inn?'in':'out'}"><div class="big">${inn?'ON RANGE au dépôt':'ON DONNE à l\'équipe'}</div>
+    <div class="what">${inn?`${esc(c.qty||1)} × <b>${esc(c.modele)}</b>${c.client?'<br>client '+esc(c.client):''}`:(c.items||[]).map(i=>`<b>${esc(i.modele)}</b>${i.client?' (de '+esc(i.client)+')':''}`).join('<br>')+'<br>pour la pose chez '+esc(c.client)}</div>
+    ${inn?`<div id="chk"><label>Le matériel est complet ?</label>
+      <div class="two"><button type="button" id="isOk">Oui, tout est là</button><button type="button" id="isKo">Non, il manque quelque chose</button></div>
+      <div id="koBox" class="hidden"><label style="margin-top:12px">Coche ce qui manque ou ce qui ne va pas</label>
+        <div class="chips" id="chips">${MANQUES.map(x=>`<button type="button" data-m="${esc(x)}">${esc(x)}</button>`).join('')}</div>
+        <div class="row2"><div><label for="qRec">Nombre reçu (sur ${esc(c.qty||1)} prévu${(c.qty||1)>1?'s':''})</label><input id="qRec" type="number" min="0" max="${esc(c.qty||1)}" value="${esc(c.qty||1)}"></div>
+        <div><label for="mNote">Précise si besoin</label><input id="mNote" placeholder="ex. il manque 2 silent-blocs"></div></div></div></div>`:''}
+    <label for="par">Ton prénom</label><input id="par" value="${esc(ls.get('par')||'')}" placeholder="Prénom">
+    <div id="vErr" class="err"></div>
+    <button class="go" id="vBtn">${inn?'C\'est rangé — valider':'C\'est donné — valider'}</button></div>`;
+  if(inn){let st=null;const set=v=>{st=v;$('#isOk').className=v==='ok'?'on ok':'';$('#isKo').className=v==='ko'?'on ko':'';$('#koBox').classList.toggle('hidden',v!=='ko');$('#vBtn').textContent=v==='ko'?'Rangé avec ce qui manque — valider':'C\'est rangé — valider'};
+    $('#isOk').onclick=()=>set('ok');$('#isKo').onclick=()=>set('ko');
+    $('#chips').onclick=e=>{const b=e.target.closest('button');if(b)b.classList.toggle('on')};
+    $('#vBtn').onclick=()=>{if(!st){$('#vErr').textContent='Dis d\'abord si le matériel est complet.';return}
+      const manque=st==='ko'?$$('#chips button.on').map(b=>b.dataset.m):[],note=st==='ko'?$('#mNote').value.trim():'';
+      const q=st==='ko'?Math.max(0,Math.min(c.qty||1,parseInt($('#qRec').value,10)||0)):(c.qty||1);
+      if(st==='ko'&&!manque.length&&!note&&q===(c.qty||1)){$('#vErr').textContent='Coche ce qui manque, ou écris-le.';return}
+      validate(c.id,{manque,note,recu:q})}}
+  else $('#vBtn').onclick=()=>validate(c.id);
+}
+async function validate(id,rec){
+  const err=$('#vErr'),btn=$('#vBtn'),par=$('#par').value.trim();err.textContent='';
+  if(!par){err.textContent='Écris ton prénom.';return}
+  ls.set('par',par);btn.disabled=true;
+  try{
+    const ref=db.doc('codes/'+id),t=Date.now();let c=null,r=null;
+    const ok=await db.runTransaction(async tx=>{const s=await tx.get(ref);c=s.exists?s.data():null;if(!c||c.status!=='attente')return false;
+      r=rec||{manque:[],note:'',recu:c.qty||1};const inc=r.manque.length>0||!!r.note||r.recu<(c.qty||1);
+      tx.update(ref,c.sens==='entree'?{status:'fait',doneAt:t,donePar:par,recu:r.recu,manque:r.manque,manqueNote:r.note,incomplet:inc}:{status:'fait',doneAt:t,donePar:par});return true});
+    if(!ok){await lookup(c?c.code:'');return}
+    if(c.sens==='entree'){for(let i=0;i<r.recu;i++)await db.collection('machines').add({cat:c.cat,modele:c.modele,client:c.client||'',status:'stock',createdAt:t,codeEntree:c.code,par,manque:r.manque,manqueNote:r.note,incomplet:r.manque.length>0||!!r.note})}
+    else for(const i of c.items||[])await db.doc('machines/'+i.id).update({status:'remis',clientFinal:c.client,remisAt:t,remisPar:par});
+    $('#codeRes').innerHTML=`<div class="res ok"><div class="big">✓ C'est enregistré</div><p>${c.sens==='entree'?'Le matériel est maintenant au dépôt.'+(rec&&(rec.manque.length||rec.note||rec.recu<(c.qty||1))?' Le bureau est prévenu de ce qui manque.':''):'Le matériel est sorti du dépôt.'} Le code ${esc(c.code)} ne marchera plus.</p></div>`;
+    $('#codeIn').value='';
+  }catch(x){err.textContent='Échec ('+(x.code||'erreur')+'). Réessaie.';btn.disabled=false}
+}
+
+/* ---------- navigation et démarrage ---------- */
+function go(v){if(v==='admin'&&!admin)v='code';['admin','code','dstock'].forEach(x=>$('#v-'+x).classList.toggle('hidden',v!==x));$$('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v))}
+$$('nav button').forEach(b=>b.onclick=()=>go(b.dataset.v));
+const CAT_BASE=[{"marque": "Atlantic", "nom": "PAC ATLANTIC 14KW TRIPHASE"}, {"marque": "Atlantic", "nom": "PAC ATLANTIC 16KW ISILLIA MONOPHASE"}, {"marque": "Atlantic", "nom": "PAC ATLANTIC 16KW ISILLIA TRIPHASÉ"}, {"marque": "Atlantic", "nom": "PAC ATLANTIC ALFEA EXCELLIA 16KW MONOPHASÉ"}, {"marque": "Atlantic", "nom": "PAC ATLANTIC ALFEA EXCELLIA 12KW MONO"}, {"marque": "Atlantic", "nom": "PAC ATLANTIC ALFEA EXCELLIA A.I. 16KW MONO"}, {"marque": "Atlantic", "nom": "PAC ATLANTIC ALFEA EXCELLIA S 9KW MONO"}, {"marque": "Atlantic", "nom": "PAC ATLANTIC ALFEA MONOPHASE 12KW"}, {"marque": "Atlantic", "nom": "PAC ATLANTIC ALFEA MONOPHASE 14KW"}, {"marque": "Atlantic", "nom": "PAC ATLANTIC ALFEA TRIPHASE 14KW"}, {"marque": "Atlantic", "nom": "PAC ATLANTIC ALFEA TRIPHASE 11KW"}, {"marque": "Atlantic", "nom": "PAC ATLANTIC EXCELLIA 16KW MONOPHASE"}, {"marque": "Atlantic", "nom": "PAC ATLANTIC EXCELLIA 16KW TRI"}, {"marque": "Atlantic", "nom": "PAC ATLANTIC HP MONOPHASE 16KW"}, {"marque": "Atlantic", "nom": "PAC ATLANTIC ISILIA S 14KW MONOPHASE"}, {"marque": "Atlantic", "nom": "PAC ATLANTIC ISILLIA 14KW MONOPHASE"}, {"marque": "Atlantic", "nom": "PAC ATLANTIC ISILLIA 14KW TRIPHASÉ"}, {"marque": "Atlantic", "nom": "PAC ATLANTIC ISILLIA 18KW TRIPHASE"}, {"marque": "Atlantic", "nom": "PAC 14 KW ATLANTIC ISILIA"}, {"marque": "Atlantic", "nom": "ATLANTIC ISILIA 14KW MONOPHASE"}, {"marque": "Atlantic", "nom": "ATLANTIC ISILIA S14 11KW MONOPHASE"}, {"marque": "Atlantic", "nom": "ATLANTIC ISILIA S16 14KW TRIPHASE"}, {"marque": "Atlantic", "nom": "GROUPE EXTERIEUR MONO 16 KW ATLANTIC ISILIA"}, {"marque": "Thomson", "nom": "PAC THOMSON 8KW MONO MONOBLOC 70°"}, {"marque": "Thomson", "nom": "PAC THOMSON 10KW MONO"}, {"marque": "Thomson", "nom": "PAC THOMSON 10KW MONO NV TARIF 12/2024"}, {"marque": "Thomson", "nom": "PAC THOMSON 12KW MONO"}, {"marque": "Thomson", "nom": "PAC THOMSON 12KW MONO MONOBLOC 70°"}, {"marque": "Thomson", "nom": "PAC THOMSON 12KW MONO NV TARIF 12/2024"}, {"marque": "Thomson", "nom": "PAC THOMSON 12KW TRI"}, {"marque": "Thomson", "nom": "PAC THOMSON 12KW TRI MONOBLOC 70°"}, {"marque": "Thomson", "nom": "PAC THOMSON 12KW TRI NV TARIF 12/2024"}, {"marque": "Thomson", "nom": "PAC THOMSON 14KW MONO"}, {"marque": "Thomson", "nom": "PAC THOMSON 14KW MONO NV TARIF 12/2024"}, {"marque": "Thomson", "nom": "PAC THOMSON 14KW TRI"}, {"marque": "Thomson", "nom": "PAC THOMSON 14KW TRI NV TARIF 12/2024"}, {"marque": "Thomson", "nom": "PAC THOMSON 16KW MONO"}, {"marque": "Thomson", "nom": "PAC THOMSON 16KW MONO NV TARIF 12/2024"}, {"marque": "Thomson", "nom": "PAC THOMSON 16KW TRI"}, {"marque": "Thomson", "nom": "PAC THOMSON 16KW TRI NV TARIF 12/2024"}, {"marque": "Thomson", "nom": "PAC THOMSON ETHER 110 MONO"}, {"marque": "Thomson", "nom": "GROUPE EXTERIEUR THOMSON 8,2KW"}, {"marque": "Thomson", "nom": "SPLIT 5 KW THOMSON"}, {"marque": "Thomson", "nom": "THOMSON GROUPE EXTERIEUR BI-SPLIT 5,3KW"}, {"marque": "Thomson", "nom": "THOMSON GROUPE EXTERIEUR TRI-SPLIT 7,9KW"}, {"marque": "Thomson", "nom": "THOMSON GROUPE EXTERIEUR QUADRI-SPLIT 10,5KW"}, {"marque": "Thomson", "nom": "THOMSON GROUPE EXTERIEUR QUINTE-SPLIT 12,3KW"}, {"marque": "Thomson", "nom": "THOMSON UNITE INTERIEURE 2KW"}, {"marque": "Thomson", "nom": "THOMSON UNITE INTERIEURE 3,5KW"}, {"marque": "Thomson", "nom": "THOMSON UNITE INTERIEURE 5,3KW"}, {"marque": "Thomson", "nom": "UNITE INTERIEUR THOMSON 2,6KW"}, {"marque": "Thaleos", "nom": "PAC THALEOS MONT-BLANC BIBLOC R32 65° 8KW MONO"}, {"marque": "Thaleos", "nom": "PAC THALEOS MONT-BLANC BIBLOC R32 65° 10KW MONO"}, {"marque": "Thaleos", "nom": "PAC THALEOS MONT-BLANC BIBLOC R32 65° 12KW MONO"}, {"marque": "Thaleos", "nom": "PAC THALEOS MONT-BLANC BIBLOC R32 65° 12KW TRI"}, {"marque": "Thaleos", "nom": "PAC THALEOS MONT-BLANC BIBLOC R32 65° 14KW MONO"}, {"marque": "Thaleos", "nom": "PAC THALEOS MONT-BLANC BIBLOC R32 65° 14KW TRI"}, {"marque": "Thaleos", "nom": "PAC THALEOS MONT-BLANC BIBLOC R32 65° 16KW MONO"}, {"marque": "Thaleos", "nom": "PAC THALEOS MONT-BLANC BIBLOC R32 65° 16KW TRI"}, {"marque": "Thaleos", "nom": "PAC THALEOS 8KW MONO R290 80°"}, {"marque": "Thaleos", "nom": "PAC THALEOS 8KW MONOPHASE R32 65°C"}, {"marque": "Thaleos", "nom": "PAC THALEOS R32 14KW TRIPHASÉ"}, {"marque": "Thaleos", "nom": "PAC 14KW THALEOS TRI"}, {"marque": "Thaleos", "nom": "PAC MONOBLOC THALEOS MONTBLANC 4KW-6KW"}, {"marque": "LG", "nom": "PAC LG 9KW MONO 65"}, {"marque": "LG", "nom": "PAC LG 12KW MONO 57"}, {"marque": "LG", "nom": "PAC LG 12KW MONO 65"}, {"marque": "LG", "nom": "PAC LG 12KW TRI 57"}, {"marque": "LG", "nom": "PAC LG 12KW TRI 65"}, {"marque": "LG", "nom": "PAC LG 14KW MONO 57"}, {"marque": "LG", "nom": "PAC LG 14KW MONO 65"}, {"marque": "LG", "nom": "PAC LG 14KW TRI 57"}, {"marque": "LG", "nom": "PAC LG 14KW TRI 65"}, {"marque": "LG", "nom": "PAC LG 16KW MONO 57"}, {"marque": "LG", "nom": "PAC LG 16KW MONO 65"}, {"marque": "LG", "nom": "PAC LG 16KW TRI 57"}, {"marque": "LG", "nom": "PAC LG 16KW TRI 65"}, {"marque": "Samsung", "nom": "PAC SAMSUNG 8KW MONO"}, {"marque": "Samsung", "nom": "PAC SAMSUNG 8KW TRI"}, {"marque": "Samsung", "nom": "PAC SAMSUNG 9KW TRI"}, {"marque": "Samsung", "nom": "PAC SAMSUNG 12KW MONO"}, {"marque": "Samsung", "nom": "PAC SAMSUNG 12KW TRI"}, {"marque": "Samsung", "nom": "PAC SAMSUNG 16KW MONO"}, {"marque": "Samsung", "nom": "PAC SAMSUNG 16KW TRI"}, {"marque": "De Dietrich", "nom": "PAC DE DIETRICH ALEZIO 8KW MONOPHASÉ"}, {"marque": "De Dietrich", "nom": "PAC DE DIETRICH ALEZIO 10KW MONOPHASE"}, {"marque": "De Dietrich", "nom": "PAC DE DIETRICH ALEZIO 11KW MONOPHASE BI BLOC"}, {"marque": "De Dietrich", "nom": "PAC DE DIETRICH ALEZIO 11KW TRIPHASE BI BLOC"}, {"marque": "De Dietrich", "nom": "PAC DE DIETRICH ALEZIO 16KW MONOPHASÉ"}, {"marque": "De Dietrich", "nom": "PAC DE DIETRICH ALEZIO 16KW TRIPHASE"}, {"marque": "De Dietrich", "nom": "PAC DE DIETRICH HPI 16KW MONO"}, {"marque": "De Dietrich", "nom": "PAC 8KW DE DIETRICH MONO HPI"}, {"marque": "De Dietrich", "nom": "PAC 11KW DE DIETRICH ALEZIO BI BLOC MONO HPI"}, {"marque": "De Dietrich", "nom": "MONOSPLIT DE DIETRICH 3,5KW FLEXTON"}, {"marque": "Chappée", "nom": "PAC CHAPPEE 8KW MONO"}, {"marque": "Chappée", "nom": "PAC CHAPPEE MONO 10KW"}, {"marque": "Chappée", "nom": "PAC CHAPPEE 12KW MONO"}, {"marque": "Chappée", "nom": "PAC CHAPPEE 12KW TRI"}, {"marque": "Chappée", "nom": "PAC CHAPPEE 16KW MONO"}, {"marque": "Chappée", "nom": "PAC CHAPPEE 16KW TRI"}, {"marque": "Ariston", "nom": "PAC ARISTON 80S MONOPHASE"}, {"marque": "Ariston", "nom": "PAC ARISTON 90S MONOPHASE"}, {"marque": "Ariston", "nom": "PAC ARISTON 120S MONOPHASE"}, {"marque": "Ariston", "nom": "PAC ARISTON 120S TRIPHASE"}, {"marque": "Ariston", "nom": "PAC ARISTON 150S MONO"}, {"marque": "Ariston", "nom": "PAC ARISTON 150S-T TRIPHASE"}, {"marque": "Daikin", "nom": "PAC DAIKIN 14KW MONO"}, {"marque": "Daikin", "nom": "PAC DAIKIN ALTHERMA 11KW MONOPHASE"}, {"marque": "Daikin", "nom": "PAC DAIKIN ALTHERMA 3R 11KW MONO"}, {"marque": "Daikin", "nom": "PAC DAIKIN ALTHERMA 3H 18KW MONO"}, {"marque": "Daikin", "nom": "DAIKIN UNITÉ INTÉRIEUR PERFERA 1,5 KW / DAICTXM15R"}, {"marque": "Daikin", "nom": "DAIKIN UNITÉ INTÉRIEUR PERFERA 3,5 KW / DAIFTXM35R"}, {"marque": "Daikin", "nom": "DAIKIN UNITÉ INTÉRIEUR PERFERA 5 KW / DAIFTXM50R"}, {"marque": "Daikin", "nom": "UNITE INTERIEUR 4,2KW PERFERA DAIKIN"}, {"marque": "Airwell", "nom": "PAC AIRWELL 14KW MONO"}, {"marque": "Airwell", "nom": "PAC AIRWELL 16K BI BLOC MONO"}, {"marque": "Airwell", "nom": "AIRWELL GROUPE EXTÉRIEUR ZDAE-2050"}, {"marque": "Airwell", "nom": "AIRWELL GROUPE EXTÉRIEUR ZDAE-3070"}, {"marque": "Airwell", "nom": "AIRWELL GROUPE EXTÉRIEUR ZDAE-4080"}, {"marque": "Airwell", "nom": "AIRWELL GROUPE EXTÉRIEUR ZDAE-5130"}, {"marque": "Airwell", "nom": "AIRWELL UNITÉ INTÉRIEURE HDLE-022N"}, {"marque": "Airwell", "nom": "AIRWELL UNITÉ INTÉRIEURE HDLE-025N"}, {"marque": "Airwell", "nom": "AIRWELL UNITÉ INTÉRIEURE HDLE-035N"}, {"marque": "Airwell", "nom": "AIRWELL UNITÉ INTÉRIEURE HDLE-050N"}, {"marque": "Panasonic", "nom": "PAC 5KW PANASONIC MONO"}, {"marque": "Panasonic", "nom": "PAC 9KW PANASONIC MONO"}, {"marque": "Panasonic", "nom": "PAC 16KW TRI PANASONIC"}, {"marque": "Panasonic", "nom": "PAC PANASONIC HAUTE PERF 16 KW MONO"}, {"marque": "Wolf", "nom": "PAC WOLF 8/10 MONO"}, {"marque": "Wolf", "nom": "PAC WOLF 11-14KW MONOPHASE"}, {"marque": "Wolf", "nom": "PAC WOLF 14/17 MONO"}, {"marque": "Autres", "nom": "PAC HAIER 16KW MONO"}, {"marque": "Autres", "nom": "PAC 14KW MONO HAIER"}, {"marque": "Autres", "nom": "PAC ECOYA 8KW MONO MONOBLOC"}, {"marque": "Autres", "nom": "CLIVET PAC EDGE EVO2.0 30KW TRIPHASÉ"}, {"marque": "Autres", "nom": "DOMUSA DUAL CLIMA"}, {"marque": "Autres", "nom": "MITSUBISHI GROUPE EXTERIEUR AIR/AIR BI-SPLITS 4KW"}, {"marque": "Autres", "nom": "MITSUBISHI UNITE INTERIEUR 2KW"}, {"marque": "Autres", "nom": "6R_R32_6KW_TDCL000335"}];
+let unsubs=[];
+function start(u){
+  admin=!!(u.email&&window.APP_CONFIG.adminEmail&&u.email.toLowerCase()===window.APP_CONFIG.adminEmail.toLowerCase());
+  $('#login').classList.add('hidden');$('#app').classList.remove('hidden');
+  $('#role').textContent=(admin?'Admin':'Dépôt')+' · '+u.email;
+  $('#navAdmin').classList.toggle('hidden',!admin);$('#nav').classList.remove('hidden');
+  $('#how').classList.toggle('hidden',!admin);
+  go(admin?'admin':'code');
+  const got={},timer=setTimeout(()=>{if(Object.keys(got).length<2)banner('Les données ne répondent pas encore… vérifie ta connexion.')},10000);
+  const sub=(col,k)=>unsubs.push(db.collection(col).onSnapshot(s=>{S[k]=s.docs.map(d=>({id:d.id,...d.data()}));got[k]=1;if(Object.keys(got).length===2){clearTimeout(timer);banner('')}renderAll()},e=>{clearTimeout(timer);banner('Erreur de connexion aux données ('+e.code+').')}));
+  sub('machines','m');sub('codes','c');
+  if(admin)unsubs.push(db.doc('catalogue/modeles').onSnapshot(async s=>{if(!s.exists&&!s.metadata.fromCache){try{await db.doc('catalogue/modeles').set({items:CAT_BASE})}catch(e){}return}
+    S.cat=s.exists?[...(s.data().items||[])]:[];if(!s.metadata.fromCache)catVer=1;renderAll()},()=>{}));
+}
+function stop(){unsubs.forEach(f=>f());unsubs=[];S.m=[];S.c=[];S.cat=[];$('#app').classList.add('hidden');$('#login').classList.remove('hidden')}
+if(!window.firebase||!window.APP_CONFIG||!window.APP_CONFIG.firebase||!window.APP_CONFIG.firebase.apiKey||window.APP_CONFIG.firebase.apiKey.startsWith('COLLE')){
+  $('#lErr').textContent='Configuration manquante : remplis le fichier config.js (voir le guide).';
+}else{
+  firebase.initializeApp(window.APP_CONFIG.firebase);
+  db=firebase.firestore();
+  firebase.auth().onAuthStateChanged(u=>u?start(u):stop());
+  $('#fLogin').addEventListener('submit',async e=>{e.preventDefault();$('#lErr').textContent='';
+    try{await firebase.auth().signInWithEmailAndPassword($('#lMail').value.trim(),$('#lPass').value)}catch(x){$('#lErr').textContent='E-mail ou mot de passe incorrect.'}});
+  $('#logout').onclick=()=>firebase.auth().signOut();
+}
+}
+</script>
+</body>
+</html>
