@@ -1,13 +1,12 @@
-// 1) Remplace le bloc "firebase" par celui que Firebase te donne (Paramètres du projet > Tes applications > Config).
-// 2) Mets ton e-mail admin : seul ce compte pourra créer des codes.
+// Configuration du site du dépôt ENR Distrib
 window.APP_CONFIG = {
-  adminEmail: "TON-EMAIL-ADMIN@exemple.fr",
+  adminEmail: "levy.kurtis@gmail.com",
   firebase: {
-    apiKey: "COLLE-ICI",
-    authDomain: "COLLE-ICI",
-    projectId: "COLLE-ICI",
-    storageBucket: "COLLE-ICI",
-    messagingSenderId: "COLLE-ICI",
-    appId: "COLLE-ICI"
+    apiKey: "AIzaSyBU5zNx3_4p7u0vyIlmOohVJGk_FuAnOC0",
+    authDomain: "depot-enr.firebaseapp.com",
+    projectId: "depot-enr",
+    storageBucket: "depot-enr.firebasestorage.app",
+    messagingSenderId: "521418879284",
+    appId: "1:521418879284:web:45be183eb1c5296412f561"
   }
 };
