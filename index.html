@@ -219,7 +219,7 @@ main{padding:10px 0 70px}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="config.js"></script>
+<script src="config.js?v=3"></script>
 <script>
 {
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -426,8 +426,10 @@ function start(u){
     S.cat=s.exists?[...(s.data().items||[])]:[];if(!s.metadata.fromCache)catVer=1;renderAll()},()=>{}));
 }
 function stop(){unsubs.forEach(f=>f());unsubs=[];S.m=[];S.c=[];S.cat=[];$('#app').classList.add('hidden');$('#login').classList.remove('hidden')}
-if(!window.firebase||!window.APP_CONFIG||!window.APP_CONFIG.firebase||!window.APP_CONFIG.firebase.apiKey||window.APP_CONFIG.firebase.apiKey.startsWith('COLLE')){
-  $('#lErr').textContent='Configuration manquante : remplis le fichier config.js (voir le guide).';
+if(!window.firebase){
+  $('#lErr').textContent='Firebase ne s\'est pas chargé : vérifie ta connexion internet, désactive un éventuel bloqueur de pub pour ce site, puis recharge.';
+}else if(!window.APP_CONFIG||!window.APP_CONFIG.firebase||!window.APP_CONFIG.firebase.apiKey||window.APP_CONFIG.firebase.apiKey.startsWith('COLLE')){
+  $('#lErr').textContent='Ancienne version en mémoire : recharge la page (ou vide le cache du navigateur).';
 }else{
   firebase.initializeApp(window.APP_CONFIG.firebase);
   db=firebase.firestore();
